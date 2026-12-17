@@ -267,14 +267,19 @@ function finishOnboarding(){
 
 // ---- voice logging ----
 function parse(text,defType){
-  let t=' '+text.toLowerCase().replace(/(\d)\.(\d\d)/,'$1:$2')+' ';
+  let t=' '+text.toLowerCase()+' ';
+  // v2: tidy what speech-to-text writes: "A, M" / "a m" -> "am", "1.15" / "3, 10" / "2 10 a.m." / "1-0-5" -> clock times
+  t=t.replace(/(?<![a-z])([ap])\s*[,.]?\s*m(?![a-z])\.?/g,'$1m');
+  t=t.replace(/\b(\d)[\s-]+0[\s-]+(\d)\b/g,'$1:0$2');
+  t=t.replace(/\b(\d{1,2})(?:\.|,\s*|\s+)(\d{2})(?!\d)(?!\s*(?:minutes?|mins?))/g,'$1:$2');
+  t=t.replace(/\b(one|two|three|four|six|seven|eight|nine|eleven|thirteen|fourteen)\s+(?=(minutes?|mins?)\b)/g,(w)=>({one:1,two:2,three:3,four:4,six:6,seven:7,eight:8,nine:9,eleven:11,thirteen:13,fourteen:14})[w.trim()]+' ');
   // speech often hears "ate" as "8" or "eight": "Mia 8 at 10:40", "she 8 for 9 minutes"
   t=t.replace(/\b(8|eight)\s+(?=(at|for|around|about|from|by|in)\b)/g,'ate ');
   // speech often drops the colon: "205 a.m." -> "2:05 a.m.", "at 1040" -> "at 10:40"
   t=t.replace(/\b(\d{1,2})(\d{2})\s*(a\.?m\.?|p\.?m\.?)/g,'$1:$2 $3');
-  t=t.replace(/\bat (\d{1,2})(\d{2})\b/g,'at $1:$2');
+  t=t.replace(/\b(at|around|about) (\d{1,2})(\d{2})\b/g,'$1 $2:$3');
   const W={'forty five':45,'twenty five':25,'thirty five':35,five:5,ten:10,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,'half an hour':30,'an hour':60};
-  for(const [w,v] of Object.entries(W)) t=t.replace(new RegExp('\\b'+w+'\\b(?=\\s*(minutes?|mins?|$|\\s))','g'), w.includes('hour')?v+' minutes':String(v));
+  for(const [w,v] of Object.entries(W)) t=t.replace(new RegExp('\\b'+w+'\\b(?=\\s*(minutes?|mins?|$|\\W))','g'), w.includes('hour')?v+' minutes':String(v));
   t=t.replace(/(\d+)\s*mins?\b/g,'$1 minutes');
   let type=null;
   if(/\b(ate|eat|fed|feed|feeding|bottle|nursed|breastfed)\b/.test(t)) type='feed';
@@ -287,7 +292,7 @@ function parse(text,defType){
   // People correct themselves ("1 am... 1:05 am"), so use the LAST time said.
   // If they say "night", ignore daytime readings the recogniser may have misheard (e.g. "10:05 a.m.").
   let all=[...t.matchAll(/(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?/g)];
-  if(!all.length) all=[...t.matchAll(/\bat (\d{1,2})\s*(a\.?m\.?|p\.?m\.?)?/g)];
+  if(!all.length) all=[...t.matchAll(/\b(?:at|around|about) (\d{1,2})\s*(a\.?m\.?|p\.?m\.?)?/g)];
   if(/\b(night|midnight)\b/.test(t)){
     const ok=all.filter(x=>{const h=+x[1]; const ap=(x[3]||(x[2]&&!/^\d\d$/.test(x[2])?x[2]:''))||''; if(/a/.test(ap)) return h===12||h<6; if(/p/.test(ap)) return h>=8; return true;});
     if(ok.length) all=ok;
@@ -296,7 +301,7 @@ function parse(text,defType){
   const now=new Date();
   if(m){ let h=+m[1], mi=m[2]&&/^\d\d$/.test(m[2])?+m[2]:0; const ap=(m[3]||(m[2]&&!/^\d\d$/.test(m[2])?m[2]:''))||'';
     if(/p/.test(ap)&&h<12)h+=12; if(/a/.test(ap)&&h===12)h=0;
-    const hours = (!ap && h>=1 && h<12) ? [h,h+12] : [h];
+    const hours = (!ap && h>=1 && h<=12) ? [h%12,h%12+12] : [h];
     const cands=[];
     for(const dd of [0,-1]) for(const hh of hours){ const c=new Date(now); c.setDate(c.getDate()+dd); c.setHours(hh,mi,0,0); if(c<=now) cands.push(c); }
     at = cands.sort((a,b)=>b-a)[0] || now;
