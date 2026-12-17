@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Hours prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#12172B;--card:#1D2440;--line:#333C5E;--text:#F4F1EA;--muted:#A7ADC6;--accent:#F2B66D;--dark:#1A1A2E}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#0B0E1A;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px}
+.note{max-width:420px;font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;line-height:1.4}
+.phone{width:100%;max-width:393px;height:min(852px,calc(100vh - 70px));min-height:640px;background:var(--bg);border-radius:40px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid #232a45}
+.screen{position:absolute;inset:0;padding:56px 24px 32px;display:none;flex-direction:column;gap:16px;overflow-y:auto}
+.screen.active{display:flex;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.step{font-size:13px;font-weight:500;color:var(--accent)}
+h1{font-size:34px;font-weight:700}
+h2{font-size:26px;font-weight:700;line-height:1.25}
+p{line-height:1.45}
+.lead{font-size:20px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.grow{flex:1}
+.btn{width:100%;height:56px;border-radius:28px;border:none;background:var(--accent);color:var(--dark);font:600 17px 'DM Sans';cursor:pointer;flex-shrink:0}
+.btn:disabled{opacity:.5;cursor:default}
+.btn2{width:100%;height:52px;border-radius:26px;border:1.5px solid var(--line);background:none;color:var(--text);font:500 16px 'DM Sans';cursor:pointer;flex-shrink:0}
+label{font-size:13px;font-weight:500;color:var(--muted);display:block;margin-bottom:6px}
+input{width:100%;background:var(--card);border:1px solid transparent;border-radius:14px;padding:14px 16px;color:var(--text);font:500 17px 'DM Sans';outline:none;color-scheme:dark}
+input:focus{border-color:var(--accent)}
+.card{background:var(--card);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.card.hl{border:2px solid var(--accent)}
+.label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.big{font-size:34px;font-weight:700}
+.mic{width:120px;height:120px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;align-self:center;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mic.on{animation:pulse 1s infinite}
+.pulse{animation:pulse 1.8s infinite;border-radius:50%}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(242,182,109,.18)}}
+.center{text-align:center}
+.row{display:flex;gap:12px;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:7px;flex-shrink:0}
+.info{background:var(--card);border-radius:16px;padding:14px 16px;cursor:pointer}
+.info .body{display:none;margin-top:8px}
+.info.open .body{display:block}
+.plan{cursor:pointer;border:2px solid transparent}
+.plan.sel{border-color:var(--accent)}
+.links{display:flex;justify-content:center;gap:14px;font-size:13px}
+.links a{color:var(--text);text-decoration:none;cursor:pointer}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{border:1.5px solid var(--line);border-radius:18px;padding:8px 12px;font-size:14px;cursor:pointer;background:none;color:var(--text);font-family:inherit}
+.tag.sel{border-color:var(--accent);color:var(--accent)}
+.log{font-size:14px;color:var(--muted)}
+.toast{position:absolute;left:24px;right:24px;bottom:110px;background:var(--text);color:var(--dark);padding:14px 16px;border-radius:14px;font-size:14px;display:none;z-index:5}
+.meter{height:8px;background:var(--card);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.hb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hbtn{height:72px;border-radius:18px;border:none;background:var(--card);color:var(--text);font:600 17px 'DM Sans';cursor:pointer}
+.hbtn.on{background:var(--accent);color:var(--dark)}
+.badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--dark);background:var(--accent);border-radius:10px;padding:4px 10px}
+.tl div{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+</style>
+</head>
+<body>
+<div class="note">Little Hours: a clickable demo for 8x, built to test what works, not a finished app. Voice logging is real (Chrome) with simple rules; the night of listening is played as a demo; the paywall takes no payment.</div>
+<div class="phone" id="phone">
+
+<!-- 1 Welcome -->
+<section class="screen active" id="s1">
+  <div class="grow"></div>
+  <svg width="72" height="72" viewBox="0 0 72 72"><path d="M46 8a30 30 0 1 0 18 46A26 26 0 0 1 46 8z" fill="#F2B66D"/></svg>
+  <h1>Little Hours</h1>
+  <p class="lead">Keeps track of your nights, so you always know when your baby last ate and slept. Even at 3 AM.</p>
+  <p class="small muted">Takes under a minute.</p>
+  <div class="grow"></div>
+  <button class="btn" onclick="go(2)">Let's start</button>
+  <div class="links" style="margin-top:14px"><a onclick="openDemo()">Not sure how it works? Watch the 1-minute demo</a></div>
+</section>
+
+<!-- 2 Night team -->
+<section class="screen" id="s2">
+  <div class="step">Step 1 of 4</div>
+  <h2>Who is on the night team?</h2>
+  <div><label>Your name</label><input id="me" value="Donna"></div>
+  <div><label>Your baby's name</label><input id="baby" value="Mia" oninput="names()"></div>
+  <div><label id="bornLbl">When was Mia born?</label><input id="born" type="date"></div>
+  <div><label>Who shares the nights with you?</label><input id="partner" placeholder="Partner's name (optional)" oninput="names()"><input id="pemail" type="email" placeholder="Their email, to send the invite" style="margin-top:8px"></div>
+  <button class="btn2" id="invite" onclick="invite()">Invite your partner</button>
+  <p class="small muted">Little Hours helps you keep track of the night. It isn't a baby monitor or a medical device, so keep your monitor on and call your doctor whenever you're worried.</p>
+  <div class="grow"></div>
+  <button class="btn" onclick="finishOnboarding()">Continue</button>
+</section>
+
+<!-- 3 Say one line -->
+<section class="screen" id="s3">
+  <div class="step">Step 2 of 4</div>
+  <h2 id="askT">Try it: when did Mia last eat?</h2>
+  <p class="muted" id="askEx">Just say it, like: "Mia ate at 10:40, for 15 minutes."</p>
+  <button class="mic" id="micBtn" onclick="speak()" aria-label="Tap and speak"><svg width="56" height="56" viewBox="0 0 120 120"><rect x="50" y="32" width="20" height="36" rx="10" fill="#1A1A2E"/><path d="M40 58a20 20 0 0 0 40 0" stroke="#1A1A2E" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 78v10" stroke="#1A1A2E" stroke-width="5" stroke-linecap="round"/></svg></button>
+  <p class="small muted center" id="micHint">Tap and speak</p>
+  <p class="small center"><a style="color:var(--accent);cursor:pointer" onclick="useExample()">No mic? Use an example</a></p>
+  <p class="small muted center">Demo uses simple rules, in English. The iPhone app uses Apple's free on-device AI to understand sleepy or messy speech, in English, Spanish, French and several more languages. On Android, Google's on-device Gemini Nano can do the same.</p>
+  <div class="card hl" id="result" style="display:none">
+    <div class="label" id="resHead">IS THIS RIGHT?</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="rType" style="flex:1;min-width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:500 16px 'DM Sans'"><option value="feed">Ate</option><option value="sleep">Fell asleep</option><option value="wake">Woke</option><option value="diaper">Diaper</option></select>
+      <input id="rTime" type="time" style="flex:1;min-width:110px;padding:10px">
+      <span style="display:flex;align-items:center;gap:8px"><span class="muted">for</span><input id="rDur" type="number" min="0" placeholder="?" style="width:80px;padding:10px"><span class="muted">minutes</span></span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="height:48px" onclick="confirmLog()">Save</button></div>
+    <div class="small" id="resSaved" style="color:var(--accent);display:none">Saved</div>
+  </div>
+  <div id="typeBox" style="display:none"><label>Type it instead</label><div style="display:flex;gap:8px"><input id="typed" placeholder="Mia ate at 10:40, for 15 minutes" onkeydown="if(event.key==='Enter')logText(this.value,'typed')"><button class="btn" style="width:96px;height:auto;border-radius:14px" onclick="logText($('typed').value,'typed')">Save</button></div></div>
+  <p class="small muted">Your voice stays on your phone.</p>
+  <div class="grow"></div>
+  <button class="btn2" onclick="showType()">Prefer typing? Tap here</button>
+  <button class="btn" id="next3" onclick="go(4)">Next</button>
+</section>
+
+<!-- 4 Tonight -->
+<section class="screen" id="s4">
+  <div class="step">Step 3 of 4</div>
+  <h2>Tonight so far</h2>
+  <div class="card"><div class="label" id="lastLbl">MIA LAST ATE</div><div class="big" id="ago">-</div><div class="muted" id="detail"></div></div>
+  <p id="place">Put your phone where it can hear Mia: next to her cot, or next to your baby monitor's speaker. Keep it on the charger, screen down. I'll note each time she wakes.</p>
+  <div class="info" onclick="this.classList.toggle('open');track('info_opened')">
+    <div class="row"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="none" stroke="#F2B66D" stroke-width="2"/><path d="M11 10v6" stroke="#F2B66D" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="6.5" r="1.3" fill="#F2B66D"/></svg><b style="font-size:14px">How listening works</b></div>
+    <p class="small muted body" id="infoBody">Sound is checked only on your phone. Nothing is recorded, saved or sent: we keep only the time Mia woke. You can stop anytime, and turn off the microphone in your iPhone's Settings. Little Hours doesn't check breathing or health.</p>
+  </div>
+  <div id="listenBox" style="display:none" class="card hl">
+    <div style="display:flex;align-items:center;gap:12px"><svg class="pulse" style="width:44px;height:44px;flex-shrink:0" viewBox="0 0 72 72"><path d="M46 8a30 30 0 1 0 18 46A26 26 0 0 1 46 8z" fill="#F2B66D"/></svg><div><div style="font-size:20px;font-weight:600" id="nightTitle">Listening for <span class="bname">Mia</span>…</div><div class="small muted" id="nightSub">You can sleep now. Little Hours writes down each time <span class="bname">Mia</span> wakes.</div></div></div>
+    <div class="log" id="wakeLog" style="font-size:16px;line-height:1.7;margin-top:6px"></div>
+  </div>
+  <div class="grow"></div>
+  <button class="btn" id="listenBtn" onclick="listen()">Listen tonight</button>
+  <button class="btn" id="ffBtn" style="display:none" onclick="fastForward()">Skip to morning (demo)</button>
+  <button class="btn" id="seeBtn" style="display:none" onclick="go(5)">See the morning handover</button>
+</section>
+
+<!-- 5 Handover -->
+<section class="screen" id="s5">
+  <div class="step">Step 4 of 4</div>
+  <h2 id="hoTitle">Here's what Sam will see at 7:00</h2>
+  <div><p class="small muted" style="margin-bottom:8px">Send the handover at:</p><div class="tags" id="hoTimes"><button class="tag sel">7:00</button><button class="tag">8:00</button><button class="tag">9:00</button></div></div>
+  <div class="card hl"><div class="label" style="color:var(--accent)" id="hoTag">EXAMPLE</div><div style="font-size:20px;font-weight:600" id="hoHi">Good morning, Sam.</div><div id="hoBody"></div></div>
+  <div id="reasonBox" style="display:none">
+    <p class="small muted" style="margin-bottom:8px" id="reasonQ">Why do you think Mia woke? Optional, pick as many as fit, saved as your guess.</p>
+    <div id="reasonRows"></div>
+  </div>
+  <p class="muted">No more asking "How was the night?"</p>
+  <div class="grow"></div>
+  <button class="btn" onclick="go(6)">Start my free week</button>
+</section>
+
+<!-- 6 Paywall -->
+<section class="screen" id="s6">
+  <h2 style="font-size:28px">Try a week of full nights, free.</h2>
+  <div class="row"><span class="dot"></span><span id="f1">Listens all night and notes when Mia wakes</span></div>
+  <div class="row"><span class="dot"></span><span id="f2">A morning handover for Sam, every day</span></div>
+  <div class="row"><span class="dot"></span><span>Weekly patterns, so you can see what's changing</span></div>
+  <div class="card plan sel" data-plan="yearly" data-price="59.99" onclick="pick(this)"><div class="label" style="color:var(--accent)">BEST VALUE</div><div style="font-size:20px;font-weight:600">Yearly · $59.99</div><div class="muted">$5.00 a month · save 37%</div></div>
+  <div class="card plan" data-plan="monthly" data-price="7.99" onclick="pick(this)"><div style="font-size:18px;font-weight:600">Monthly · $7.99</div><div class="muted">per month</div></div>
+  <p class="small muted" id="terms">Free for 7 days, then $59.99 a year. No card to type: it's one tap with your Apple ID. Cancel anytime in your Apple settings, and we'll remind you the day before your trial ends.</p>
+  <div class="grow"></div>
+  <button class="btn" onclick="startTrial()">Start my free week</button>
+  <p class="small muted center" id="freeLine">Free forever: voice logging, the night timeline and sharing with Sam.</p>
+  <div class="links"><a onclick="notNow()">Not now, keep it free</a><a onclick="toast('Already paid on another phone? This brings Plus back without paying again. (Demo)')">Already paid? Restore</a></div>
+  <div class="links"><a>Terms</a><a>Privacy</a></div>
+</section>
+
+<!-- 7 Thanks -->
+<section class="screen" id="s7">
+  <div class="grow"></div>
+  <svg width="72" height="72" viewBox="0 0 72 72"><path d="M46 8a30 30 0 1 0 18 46A26 26 0 0 1 46 8z" fill="#F2B66D"/></svg>
+  <h2>Thank you!</h2>
+  <p class="lead">Little Hours is still in testing. We'll let you know when it's ready.</p>
+  <p class="small muted">No payment was taken.</p>
+  <div class="grow"></div>
+  <button class="btn" onclick="goHome()">See the everyday home screen</button>
+  <button class="btn2" onclick="location.reload()">Start again</button>
+</section>
+
+<!-- 8 Everyday home screen -->
+<section class="screen" id="s8">
+  <div><span class="badge">EVERYDAY HOME SCREEN</span></div>
+  <p class="small muted">The screens before this run once, the first time. This is what parents see every day after that.</p>
+  <div class="card"><div class="label" id="hLastLbl">MIA LAST ATE</div><div style="font-size:30px;font-weight:700" id="hAgo">No feed yet</div><div class="small muted" id="hTimer"></div></div>
+  <div class="hb">
+    <button class="hbtn" id="hFeed" onclick="feedToggle()">Feeding now</button>
+    <button class="hbtn" onclick="quick('sleep')">Asleep</button>
+    <button class="hbtn" onclick="quick('wake')">Awake</button>
+    <button class="hbtn" onclick="quick('diaper')">Diaper</button>
+  </div>
+  <button class="btn2" onclick="hSay()">Say it (to log something later)</button>
+  <div class="card hl" id="hConfirm" style="display:none">
+    <div class="label" id="hHead">IS THIS RIGHT?</div>
+    <div class="small muted" id="hHeard"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="hType" style="flex:1;min-width:110px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:500 16px 'DM Sans'"><option value="feed">Ate</option><option value="sleep">Fell asleep</option><option value="wake">Woke</option><option value="diaper">Diaper</option></select>
+      <input id="hTime" type="time" style="flex:1;min-width:110px;padding:10px">
+      <span style="display:flex;align-items:center;gap:6px"><span class="muted">for</span><input id="hDur" type="number" min="0" placeholder="?" style="width:70px;padding:10px"><span class="muted">min</span></span>
+    </div>
+    <input id="hTyped" placeholder="Or type: Mia ate at 1 am for 8 minutes" onkeydown="if(event.key==='Enter')hFill(this.value)">
+    <button class="btn" style="height:48px" onclick="hSave()">Save</button>
+  </div>
+  <button class="btn" id="hListen" onclick="hListen()">Listen tonight</button>
+  <div class="label">TODAY</div>
+  <div class="tl" id="hTl"><div class="muted">Nothing logged yet.</div></div>
+</section>
+
+<div class="toast" id="toast"></div>
+<div id="demo" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.85);z-index:9;flex-direction:column;justify-content:center;padding:16px">
+  <video id="demoVid" src="demo.mp4" controls playsinline preload="none" style="width:100%;border-radius:14px;background:#000"></video>
+  <button class="btn2" style="margin-top:12px" onclick="closeDemo()">Close</button>
+</div>
+</div>
+
+<script>
+// PostHog: paste your project key (starts with phc_) between the quotes below.
+const POSTHOG_KEY = 'PASTE_YOUR_PHC_KEY_HERE';
+const POSTHOG_HOST = 'https://us.i.posthog.com';
+if (POSTHOG_KEY.startsWith('phc_')) {
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init(POSTHOG_KEY,{api_host:POSTHOG_HOST,person_profiles:'identified_only'});
+}
+function openDemo(){ var d=document.getElementById('demo'); d.style.display='flex'; var v=document.getElementById('demoVid'); try{v.currentTime=0; v.play();}catch(e){} track('demo_video_opened'); }
+function closeDemo(){ var v=document.getElementById('demoVid'); try{v.pause();}catch(e){} document.getElementById('demo').style.display='none'; }
+function track(ev,props){ try{ if(window.posthog&&posthog.capture) posthog.capture(ev,props||{}); }catch(e){} }
+
+const S = {me:'Donna', baby:'Mia', partner:'', feed:null, wakes:[], plan:'yearly', price:'59.99', screen:1};
+const $ = id => document.getElementById(id);
+track('onboarding_started',{source:'prototype'});
+const d = new Date(); d.setDate(d.getDate()-35); $('born').value = d.toISOString().slice(0,10);
+
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('s'+n).classList.add('active'); S.screen=n;
+  if(n===4) renderTonight();
+  if(n===5) renderHandover();
+  if(n===6) track('paywall_viewed',{trigger:'listen_tonight'});
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600);}
+function names(){
+  S.baby=$('baby').value.trim()||'your baby'; S.partner=$('partner').value.trim();
+  $('invite').textContent = S.partner ? 'Invite '+S.partner : 'Invite your partner';
+  $('bornLbl').textContent='When was '+S.baby+' born?';
+}
+function invite(){ const em=$('pemail').value.trim(); if(!S.partner){$('partner').focus();toast('Add their name first');return;} if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('pemail').focus();toast('Add '+S.partner+"'s email to send the invite");return;} track('partner_invited',{method:'email'}); toast('Demo: in the app, '+S.partner+' gets an email with a link to join. Nothing was sent.'); }
+function ageWeeks(){ const b=new Date($('born').value); if(isNaN(b)) return null; return Math.max(0,Math.floor((Date.now()-b)/6048e5)); }
+function finishOnboarding(){
+  S.me=$('me').value.trim()||'You'; names();
+  track('onboarding_completed',{baby_age_weeks:ageWeeks()});
+  const B=S.baby;
+  $('askT').textContent='Try it: when did '+B+' last eat?';
+  $('askEx').textContent='Just say it, like: "'+B+' ate at 10:40, for 15 minutes."';
+  $('lastLbl').textContent=B.toUpperCase()+' LAST ATE';
+  $('place').textContent='Put your phone where it can hear '+B+': next to their cot, or next to your baby monitor\'s speaker. Keep it on the charger, screen down. I\'ll note each time '+B+' wakes.';
+  $('infoBody').textContent='Sound is checked only on your phone. Nothing is recorded, saved or sent: we keep only the time '+B+' woke. You can stop anytime, and turn off the microphone in your phone\'s settings. Little Hours doesn\'t check breathing or health.';
+  const P=S.partner||'your partner';
+  $('hoTitle').textContent='Here\'s what '+P+' will see at 7:00';
+  $('f1').textContent='Listens all night and notes when '+B+' wakes';
+  $('f2').textContent='A morning handover for '+P+', every day';
+  $('freeLine').textContent='Free forever: voice logging, the night timeline and sharing with '+P+'.';
+  $('reasonQ').textContent='Why do you think '+B+' woke? (optional, saved as your guess)';
+  go(3);
+}
+
+// ---- voice logging ----
+function parse(text,defType){
+  let t=' '+text.toLowerCase().replace(/(\d)\.(\d\d)/,'$1:$2')+' ';
+  // speech often hears "ate" as "8" or "eight": "Mia 8 at 10:40", "she 8 for 9 minutes"
+  t=t.replace(/\b(8|eight)\s+(?=(at|for|around|about|from|by|in)\b)/g,'ate ');
+  // speech often drops the colon: "205 a.m." -> "2:05 a.m.", "at 1040" -> "at 10:40"
+  t=t.replace(/\b(\d{1,2})(\d{2})\s*(a\.?m\.?|p\.?m\.?)/g,'$1:$2 $3');
+  t=t.replace(/\bat (\d{1,2})(\d{2})\b/g,'at $1:$2');
+  const W={'forty five':45,'twenty five':25,'thirty five':35,five:5,ten:10,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,'half an hour':30,'an hour':60};
+  for(const [w,v] of Object.entries(W)) t=t.replace(new RegExp('\\b'+w+'\\b(?=\\s*(minutes?|mins?|$|\\s))','g'), w.includes('hour')?v+' minutes':String(v));
+  t=t.replace(/(\d+)\s*mins?\b/g,'$1 minutes');
+  let type=null;
+  if(/\b(ate|eat|fed|feed|feeding|bottle|nursed|breastfed)\b/.test(t)) type='feed';
+  else if(/\b(slept|asleep|sleep|nap)\b/.test(t)) type='sleep';
+  else if(/\b(diaper|nappy|changed|poop|pee)\b/.test(t)) type='diaper';
+  else if(/\b(woke|awake|up|crying|cried)\b/.test(t)) type='wake';
+  if(!type && /\b(milk|drank|food|nurse|nursing)\b/.test(t)) type='feed';
+  if(!type && defType && /\d/.test(t)) type=defType;
+  if(!type) return null;
+  // People correct themselves ("1 am... 1:05 am"), so use the LAST time said.
+  // If they say "night", ignore daytime readings the recogniser may have misheard (e.g. "10:05 a.m.").
+  let all=[...t.matchAll(/(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?/g)];
+  if(!all.length) all=[...t.matchAll(/\bat (\d{1,2})\s*(a\.?m\.?|p\.?m\.?)?/g)];
+  if(/\b(night|midnight)\b/.test(t)){
+    const ok=all.filter(x=>{const h=+x[1]; const ap=(x[3]||(x[2]&&!/^\d\d$/.test(x[2])?x[2]:''))||''; if(/a/.test(ap)) return h===12||h<6; if(/p/.test(ap)) return h>=8; return true;});
+    if(ok.length) all=ok;
+  }
+  let at=null; const m=all.length?all[all.length-1]:null;
+  const now=new Date();
+  if(m){ let h=+m[1], mi=m[2]&&/^\d\d$/.test(m[2])?+m[2]:0; const ap=(m[3]||(m[2]&&!/^\d\d$/.test(m[2])?m[2]:''))||'';
+    if(/p/.test(ap)&&h<12)h+=12; if(/a/.test(ap)&&h===12)h=0;
+    const hours = (!ap && h>=1 && h<12) ? [h,h+12] : [h];
+    const cands=[];
+    for(const dd of [0,-1]) for(const hh of hours){ const c=new Date(now); c.setDate(c.getDate()+dd); c.setHours(hh,mi,0,0); if(c<=now) cands.push(c); }
+    at = cands.sort((a,b)=>b-a)[0] || now;
+  } else at=now;
+  // "7 to 8 minutes" -> 8 (the last number said); otherwise the number right before "minutes"
+  const rg=t.match(/(\d+)\s*(?:to|or|-)\s*(\d+)\s*min/); const dm=t.match(/(\d+)\s*(min|minute)/);
+  const dur=rg?+rg[2]:(dm?+dm[1]:null);
+  return {type,at,dur};
+}
+function fmt(d){return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
+function logText(text,via){
+  // Nothing is saved until the parent confirms. If we understood only part, we fill what we can and ask.
+  const r=parse(text||'','feed');
+  const now=new Date();
+  if(!r) track('voice_log_failed',{via});
+  const g=r||{type:'feed',at:now,dur:null};
+  $('rType').value=g.type;
+  $('rTime').value=String(g.at.getHours()).padStart(2,'0')+':'+String(g.at.getMinutes()).padStart(2,'0');
+  $('rDur').value=g.dur||'';
+  $('resHead').textContent = r ? 'IS THIS RIGHT? TAP SAVE, OR FIX IT FIRST' : "I DIDN'T CATCH ALL OF THAT. CHECK AND SAVE";
+  $('resSaved').style.display='none';
+  $('result').style.display='flex';
+}
+function confirmLog(){
+  const [h,m]=$('rTime').value.split(':').map(Number); const now=new Date();
+  const at=new Date(now); at.setHours(h||0,m||0,0,0); if(at>now) at.setDate(at.getDate()-1);
+  const r={type:$('rType').value, at, dur:+$('rDur').value||null};
+  if(r.type==='feed') S.feed=r;
+  track('voice_log_created',{type:r.type,confirmed:true});
+  $('resSaved').style.display='block';
+}
+function showType(){ $('typeBox').style.display='block'; $('typed').focus(); }
+// Chrome offers several guesses of what was said; keep the one our rules understand best.
+function bestAlt(res){ let best=res[0].transcript, sc=-1;
+  for(let i=0;i<res.length;i++){ const tx=res[i].transcript, r=parse(tx,null); const score=r?(2+(r.dur?1:0)+(/\d:\d\d|\d\s*(am|pm|a\.m|p\.m)/i.test(tx)?1:0)):0;
+    if(score>sc){sc=score;best=tx;} } return best; }
+function useExample(){ const ex=S.baby+' ate at 10:40 pm, for 15 minutes'; $('micHint').textContent='Example: "'+ex+'"'; logText(ex,'example'); }
+function speak(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('Voice needs Chrome. You can type instead.'); showType(); return; }
+  const rec=new SR(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=5;
+  $('micBtn').classList.add('on'); $('micHint').textContent='Listening…';
+  rec.onresult=e=>{ const said=bestAlt(e.results[0]); $('micHint').textContent='Heard: "'+said+'"'; logText(said,'voice'); };
+  rec.onerror=()=>{ toast('Sorry, I didn\'t catch that. Say it again, or tap to log.'); track('voice_log_failed',{via:'voice'}); };
+  rec.onend=()=>{ $('micBtn').classList.remove('on'); if($('micHint').textContent==='Listening…') $('micHint').textContent='Tap and speak'; };
+  rec.start();
+}
+
+// ---- tonight ----
+function agoText(d){ const m=Math.max(0,Math.round((Date.now()-d)/6e4)); const h=Math.floor(m/60); return (h?h+' h ':'')+(m%60)+' min ago'; }
+function renderTonight(){
+  if(S.feed){ $('ago').textContent=agoText(S.feed.at); $('detail').textContent='Started at '+fmt(S.feed.at)+(S.feed.dur?' and lasted '+S.feed.dur+' minutes':''); }
+  else { $('ago').textContent='No feed logged yet'; $('detail').textContent=''; }
+}
+let ctx,an,raf,loud=0,lastWake=0;
+function listen(){
+  track('listening_enabled',{first_time:true});
+  document.querySelectorAll('.bname').forEach(e=>e.textContent=S.baby);
+  $('listenBox').style.display='flex'; $('listenBtn').style.display='none'; $('ffBtn').style.display='block';
+  $('wakeLog').innerHTML='<span class="muted">11:30 PM · Listening started</span>';
+}
+function fastForward(){
+  // Plays a pretend night so the viewer sees what the app does while the parent sleeps.
+  $('ffBtn').style.display='none'; S.wakes=[];
+  const B=S.baby, lines=[['11:30 PM','Listening started',0],['1:40 AM',B+' woke up. Noted.',1],['2:05 AM','Back to sleep',0],['4:15 AM',B+' woke up. Noted.',1],['4:45 AM','Back to sleep',0],['7:00 AM','Good morning! Handover ready.',0]];
+  let i=0;
+  const step=()=>{ if(i>=lines.length){ $('nightTitle').textContent='Night over'; $('nightSub').textContent=B+' woke twice. The handover is ready.'; $('seeBtn').style.display='block'; return; }
+    const [tm,txt,isWake]=lines[i];
+    if(isWake){ const [h,m]=tm.split(' ')[0].split(':').map(Number); const t=new Date(); t.setHours(h,m,0,0); S.wakes.push(t); track('wake_detected',{source:'demo_night'}); }
+    $('wakeLog').innerHTML+= '<br>'+(isWake?'<b style="color:var(--accent)">':'<span class="muted">')+tm+' · '+txt+(isWake?'</b>':'</span>');
+    i++; setTimeout(step,700); };
+  $('wakeLog').innerHTML='<span class="muted">11:30 PM · Listening started</span>'; i=1; setTimeout(step,500);
+}
+function wake(src){
+  lastWake=Date.now(); loud=0; const night=[[1,40],[4,15],[5,30],[6,10]]; const k=night[Math.min(S.wakes.length,3)]; const t=new Date(); t.setHours(k[0],k[1],0,0); S.wakes.push(t);
+  track('wake_detected',{source:src});
+  $('wakeLog').innerHTML=S.wakes.map(w=>'Woke at '+fmt(w)).join('<br>');
+}
+
+// ---- handover ----
+function renderHandover(){
+  const P=S.partner||'there', B=S.baby, lines=[];
+  const real = S.wakes.length>0;
+  $('hoHi').textContent='Good morning, '+P+'.';
+  if(real){
+    lines.push(B+' woke '+(S.wakes.length===1?'once':S.wakes.length===2?'twice':S.wakes.length+' times')+', at '+S.wakes.map(fmt).join(' and ')+'.');
+    if(S.feed) lines.push(S.me+' fed '+B+' at '+fmt(S.feed.at)+(S.feed.dur?', for '+S.feed.dur+' minutes':'')+'.');
+    $('hoTag').textContent='FROM YOUR DEMO NIGHT'; $('reasonBox').style.display='block';
+    $('reasonRows').innerHTML=S.wakes.map((w,i)=>'<div style="margin-bottom:10px"><div class="small" style="margin-bottom:6px">'+fmt(w)+'</div><div class="tags">'+['Hungry','Wet or dirty diaper','Startled','Not sure'].map(r=>'<button class="tag rt" data-w="'+i+'">'+r+'</button>').join('')+'</div></div>').join('');
+    document.querySelectorAll('.rt').forEach(b=>b.onclick=()=>{ const row=[...document.querySelectorAll('.rt[data-w="'+b.dataset.w+'"]')];
+      if(b.textContent==='Not sure'){ row.forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); }
+      else { row.find(x=>x.textContent==='Not sure').classList.remove('sel'); b.classList.toggle('sel'); }
+      track('wake_reason_tagged',{reason:b.textContent,wake:+b.dataset.w}); });
+  } else {
+    lines.push(B+' woke twice, at 1:40 and 4:15.', S.me+' fed '+B+' at 4:20, for 15 minutes.', 'Asleep since 4:45.');
+    $('hoTag').textContent='EXAMPLE';
+  }
+  $('hoBody').innerHTML=lines.map(l=>'<p>'+l+'</p>').join('');
+  track('handover_opened',{nights_logged:real?1:0, demo:true});
+}
+document.querySelectorAll('#hoTimes .tag').forEach(b=>b.onclick=()=>{document.querySelectorAll('#hoTimes .tag').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');$('hoTitle').textContent='Here\'s what '+(S.partner||'your partner')+' will see at '+b.textContent;track('handover_time_set',{time:b.textContent});});
+
+// ---- paywall (fake door) ----
+function pick(el){ document.querySelectorAll('.plan').forEach(p=>p.classList.remove('sel')); el.classList.add('sel'); S.plan=el.dataset.plan; S.price=el.dataset.price;
+  $('terms').textContent='Free for 7 days, then $'+S.price+(S.plan==='yearly'?' a year':' a month')+'. No card to type: it\'s one tap with your Apple ID. Cancel anytime in your Apple settings, and we\'ll remind you the day before your trial ends.'; track('plan_selected',{plan:S.plan}); }
+function startTrial(){ track('trial_started',{plan:S.plan,price:S.price,fake_door:true}); go(7); }
+function notNow(){ track('paywall_dismissed'); toast('No problem. Logging stays free.'); setTimeout(goHome,900); }
+// ---- everyday home screen ----
+const H={items:[],feedStart:null,timer:null,listening:false};
+function goHome(){ go(8); if(S.feed && !H.items.some(i=>i.src==='onb')) H.items.push({type:'feed',at:S.feed.at,dur:S.feed.dur,src:'onb'}); renderHome(); track('home_viewed'); }
+const LBL={feed:'Ate',sleep:'Fell asleep',wake:'Woke',diaper:'Diaper'};
+function renderHome(){
+  const B=S.baby; $('hLastLbl').textContent=B.toUpperCase()+' LAST ATE';
+  const feeds=H.items.filter(i=>i.type==='feed').sort((a,b)=>b.at-a.at);
+  $('hAgo').textContent=feeds.length?agoText(feeds[0].at):'No feed yet';
+  const list=[...H.items].sort((a,b)=>b.at-a.at);
+  $('hTl').innerHTML=list.length?list.map(i=>'<div>'+fmt(i.at)+' · '+LBL[i.type]+(i.dur?' for '+i.dur+' min':'')+(i.src==='listen'?' <span class="muted">(heard)</span>':'')+'</div>').join(''):'<div class="muted">Nothing logged yet.</div>';
+}
+function quick(type){ H.items.push({type,at:new Date()}); track('quick_log',{type}); toast(LBL[type]+' at '+fmt(new Date())+'. Saved.'); renderHome(); }
+function feedToggle(){
+  if(!H.feedStart){ H.feedStart=new Date(); $('hFeed').classList.add('on'); $('hFeed').textContent='Done feeding';
+    H.timer=setInterval(()=>{const s=Math.floor((Date.now()-H.feedStart)/1000);$('hTimer').textContent='Feeding now: '+Math.floor(s/60)+' min '+(s%60)+' s';},1000); track('feed_started'); }
+  else { clearInterval(H.timer); const mins=Math.max(1,Math.round((Date.now()-H.feedStart)/60000)); H.items.push({type:'feed',at:H.feedStart,dur:mins}); track('feed_stopped',{mins});
+    H.feedStart=null; $('hFeed').classList.remove('on'); $('hFeed').textContent='Feeding now'; $('hTimer').textContent=''; toast('Feed saved: '+mins+' min. The clock did the work.'); renderHome(); }
+}
+function hFill(text){ const r=parse(text||'','feed'); const g=r||{type:'feed',at:new Date(),dur:null};
+  $('hType').value=g.type; $('hTime').value=String(g.at.getHours()).padStart(2,'0')+':'+String(g.at.getMinutes()).padStart(2,'0'); $('hDur').value=g.dur||'';
+  $('hHead').textContent=r?'IS THIS RIGHT? SAVE, OR FIX IT FIRST':"I DIDN'T CATCH ALL OF THAT. CHECK AND SAVE"; $('hHeard').textContent=text?'Heard: "'+text+'"':''; }
+function hSay(){ $('hConfirm').style.display='flex'; hFill(''); const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ $('hTyped').focus(); return; } const rec=new SR(); rec.lang='en-US'; rec.maxAlternatives=5; rec.onresult=e=>hFill(bestAlt(e.results[0])); toast('Listening… say what happened'); rec.start(); }
+function hSave(){ const [h,m]=$('hTime').value.split(':').map(Number); const now=new Date(); const at=new Date(now); at.setHours(h||0,m||0,0,0); if(at>now) at.setDate(at.getDate()-1);
+  H.items.push({type:$('hType').value,at,dur:+$('hDur').value||null}); track('voice_log_created',{confirmed:true,from:'home'}); $('hConfirm').style.display='none'; $('hTyped').value=''; renderHome(); toast('Saved.'); }
+function hListen(){
+  if(!H.listening){ H.listening=true; $('hListen').textContent='Skip to morning (demo)'; toast('Listening. Phone down, on the charger. Good night.'); track('listening_enabled',{from:'home'}); return; }
+  const B=S.baby; [[1,40],[4,15]].forEach(([h,m])=>{const t=new Date(); t.setHours(h,m,0,0); H.items.push({type:'wake',at:t,src:'listen'});});
+  H.listening=false; $('hListen').textContent='Listen tonight'; renderHome(); toast('Good morning! '+B+' woke twice. '+(S.partner||'Your partner')+"'s handover is ready.");
+}
+
+</script>
+</body>
+</html>
